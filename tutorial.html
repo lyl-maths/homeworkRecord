@@ -308,7 +308,8 @@
       blue: { '--primary-color': '#0056b3', '--bg-color': '#f4f7f9', '--card-bg': '#ffffff', '--text-color': '#333333', '--border-color': '#cccccc', '--accent-info': '#f0f7ff' }
     };
 
-    let tempSelectedTheme = 'blue', tempSelectedFont = '15px';
+    let tempSelectedTheme = 'blue';
+    let tempSelectedFont = '15px';
 
     function applySavedTheme() {
       const theme = localStorage.getItem('homework_theme') || 'blue';
@@ -328,10 +329,32 @@
       selectFontBtn(tempSelectedFont);
       m.style.display = 'flex';
     }
-    function selectThemeBtn(t) { tempSelectedTheme = t; document.querySelectorAll('#colorBtnGroup .option-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-theme') === t)); }
-    function selectFontBtn(s) { tempSelectedFont = s; document.querySelectorAll('#fontBtnGroup .option-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-size') === s)); }
-    function closeThemeModal() { const m = document.getElementById('themeModal'); if (m) m.style.display = 'none'; }
-    function saveThemeSettings() { localStorage.setItem('homework_theme', tempSelectedTheme); localStorage.setItem('homework_font_size', tempSelectedFont); applySavedTheme(); closeThemeModal(); }
+
+    function selectThemeBtn(t) {
+      tempSelectedTheme = t;
+      document.querySelectorAll('#colorBtnGroup .option-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-theme') === t);
+      });
+    }
+
+    function selectFontBtn(s) {
+      tempSelectedFont = s;
+      document.querySelectorAll('#fontBtnGroup .option-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-size') === s);
+      });
+    }
+
+    function closeThemeModal() {
+      const m = document.getElementById('themeModal');
+      if (m) m.style.display = 'none';
+    }
+
+    function saveThemeSettings() {
+      localStorage.setItem('homework_theme', tempSelectedTheme);
+      localStorage.setItem('homework_font_size', tempSelectedFont);
+      applySavedTheme();
+      closeThemeModal();
+    }
 
     function setBanner(type, text) {
       const el = document.getElementById('saveStatusBanner');
@@ -380,8 +403,7 @@
       }
       navigator.clipboard.writeText(displayUrl)
         .then(() => alert('✅ 帶有連線設定與試算表連結的專屬 Link 已成功複製！'))
-        .catch(() => alert('請手動複製網址：
-' + displayUrl));
+        .catch(() => alert('請手動複製網址：\n' + displayUrl));
     }
 
     function saveSettings() {
@@ -424,38 +446,4 @@
 
           let data = null;
           try {
-            data = JSON.parse(rawText);
-          } catch (_) {
-            setBanner('warn', '⚠️ 已儲存本機設定，但 Web App 回傳非 JSON 格式。請確認 Apps Script 部署權限為「任何人」及已建立新部署版本。');
-            alert('⚠️ 已儲存本機設定，但 Web App 回應異常。請確認部署權限為「任何人」。');
-            return;
-          }
-
-          if (data.spreadsheetUrl) {
-            localStorage.setItem('homework_sheet_url', data.spreadsheetUrl);
-            updateSysUrlDisplay();
-          }
-
-          if (data.status === 'success' || data.spreadsheetUrl) {
-            setBanner('ok', `✅ 設定已儲存並完成連線！Sheet 名稱已同步為【${year}】班級功課記錄系統 (${teacher})`);
-            alert(`✅ 連線成功！你的 Google Sheet 已根據輸入自動重命名為：
-【${year}】班級功課記錄系統 (${teacher})`);
-            navigateToHome();
-          } else {
-            const msg = data.message || '請檢查 Apps Script 後端程式或試算表權限';
-            setBanner('warn', `⚠️ 設定已儲存，但後端回傳提示：${msg}`);
-            alert(`⚠️ 設定已儲存，但連線未完成：${msg}`);
-          }
-        })
-        .catch(err => {
-          clearTimeout(timer);
-          btn.disabled = false;
-          btn.textContent = '💾 儲存系統設定並自動重命名專屬 Sheet';
-          const reason = err && err.name === 'AbortError' ? '連線逾時（超過 12 秒）' : '網路或權限錯誤（CORS / 未設為「任何人」）';
-          setBanner('warn', `⚠️ 本機設定已儲存，但連線測試失敗（${reason}）。你仍可按左上角「返回主頁登記」或檢查 Web App 部署權限。`);
-          alert(`⚠️ 本機設定已儲存，但連線測試失敗（${reason}）。請檢查 Web App URL 與「誰有存取權限：任何人」。`);
-        });
-    }
-  </script>
-</body>
-</html>
+            data = JSON

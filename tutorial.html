@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-HANT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>建立範本與部署教學 - 班級功課記錄系統</title>
+  <style>
+    :root {
+      --primary-color: #0056b3;
+      --bg-color: #f4f7f9;
+      --card-bg: #ffffff;
+      --text-color: #333333;
+      --border-color: #cccccc;
+      --accent-info: #f0f7ff;
+      --base-font-size: 15px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-size: var(--base-font-size);
+      margin: 0;
+      padding: 15px;
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    .container {
+      width: 96%;
+      max-width: 1400px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .header-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    h1 { color: var(--primary-color); margin: 0; font-size: 1.8em; }
+    .nav-btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .nav-btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 0.9em;
+      cursor: pointer;
+      text-decoration: none;
+      background-color: #6c757d;
+      color: #ffffff;
+      border: none;
+    }
+    .btn-theme { background-color: var(--primary-color); }
+
+    .template-card {
+      background: #e6fffa;
+      border: 2px dashed #319795;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      text-align: center;
+      color: #1d3538;
+    }
+
+    .template-warning {
+      margin: 10px auto 0;
+      max-width: 720px;
+      background: #fff5f5;
+      border: 1px solid #feb2b2;
+      color: #9b2c2c;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9em;
+      font-weight: bold;
+    }
+
+    .template-btn {
+      display: inline-block;
+      background-color: #319795;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 12px 28px;
+      border-radius: 30px;
+      font-size: 1.1em;
+      font-weight: bold;
+      margin-top: 12px;
+      box-shadow: 0 4px 10px rgba(49, 151, 149, 0.3);
+    }
+
+    .config-card {
+      background-color: var(--accent-info);
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+    }
+
+    .form-group { margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-weight: bold; font-size: 0.9em; }
+    .form-group input {
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.95em;
+      background: var(--card-bg);
+      color: var(--text-color);
+    }
+
+    .save-btn {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1em;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .save-btn:disabled { background-color: #a0aec0 !important; cursor: not-allowed !important; }
+
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9em;
+      font-weight: bold;
+      display: none;
+    }
+    .status-banner.info { display: block; background: #e3f2fd; color: #0d47a1; border: 1px solid #90caf9; }
+    .status-banner.ok { display: block; background: #e8f5e9; color: #1b5e20; border: 1px solid #81c784; }
+    .status-banner.warn { display: block; background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+
+    .sys-link-card {
+      background-color: #e8f5e9;
+      border: 1px solid #81c784;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      text-align: center;
+      color: #1b5e20;
+    }
+
+    .sys-link-btn {
+      background-color: #2e7d32;
+      color: #ffffff;
+      border: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      border-radius: 20px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .tutorial-section {
+      background: var(--accent-info);
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .tutorial-section h3 { color: var(--primary-color); margin-top: 0; }
+    .tutorial-section ol { padding-left: 20px; line-height: 1.8; }
+    .highlight-code { background-color: rgba(0, 0, 0, 0.06); padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-box {
+      background: var(--card-bg);
+      color: var(--text-color);
+      padding: 24px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 480px;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border-color);
+    }
+    .option-btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+    .option-btn {
+      padding: 10px;
+      border: 2px solid var(--border-color);
+      background: var(--card-bg);
+      color: var(--text-color);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      text-align: center;
+    }
+    .option-btn.active { border-color: var(--primary-color); background-color: var(--primary-color); color: #ffffff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>📖 建立範本與部署教學</h1>
+      <div class="nav-btn-group">
+        <button type="button" class="nav-btn btn-theme" onclick="openThemeModal()">🎨 個人化介面</button>
+        <button type="button" class="nav-btn" onclick="navigateToHome()">⬅️ 返回主頁登記</button>
+      </div>
+    </div>
+
+    <div class="template-card">
+      <h2 style="margin:0; color:#234e52;">📋 步驟 1：建立 Google Sheets 試算表範本</h2>
+      <p style="margin: 8px 0; color:#4a5568; font-size: 0.95em;">點擊下方按鈕以複製個人專屬的「功課明細」與「欠交統計」試算表副本：</p>
+      <a href="https://docs.google.com/spreadsheets/d/1adJl9KBopheSTd9ArqHPQw3HBaAkuDrzmUomjyEPuE8/copy" target="_blank" rel="noopener noreferrer" class="template-btn">
+        📄 點此建立 Google Sheets 範本副本
+      </a>
+      <div class="template-warning">
+        ⚠️ 提醒：請務必按上方按鈕建立自己的副本使用，切勿直接在原範本檔案編輯或填寫資料，以免修改遺失或影響他人複製。
+      </div>
+    </div>
+
+    <div class="config-card">
+      <h2>🛠️ 步驟 2：系統連線與設定箱</h2>
+      <p style="font-size:0.9em;">完成 Apps Script 部署後，請將你的 Web App URL 與老師代號填入下方並儲存：</p>
+
+      <div class="form-group">
+        <label for="academicYearInput">🏫 當前學年：</label>
+        <input type="text" id="academicYearInput" placeholder="例：2026-2027" oninput="updateSysUrlDisplay()">
+      </div>
+
+      <div class="form-group">
+        <label for="teacherCodeInput">👨‍🏫 老師代號 (例如：T01、ChanSir)：</label>
+        <input type="text" id="teacherCodeInput" placeholder="請輸入你的老師代號" oninput="updateSysUrlDisplay()">
+      </div>
+
+      <div class="form-group">
+        <label for="apiUrlInput">🔗 Google Apps Script Web App URL：</label>
+        <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" oninput="updateSysUrlDisplay()">
+      </div>
+
+      <button type="button" class="save-btn" id="saveSettingsBtn" onclick="saveSettings()">💾 儲存系統設定並自動重命名專屬 Sheet</button>
+      <div class="status-banner" id="saveStatusBanner"></div>
+
+      <div class="sys-link-card">
+        <strong>📱 你的系統連線專屬 Link (可分享至其他裝置自動帶入設定)：</strong><br>
+        <span id="sysUrlDisplay" style="font-size:0.85em; word-break:break-all; color:#1b5e20;">(請先填寫上方 Web App URL)</span><br>
+        <button type="button" class="sys-link-btn" onclick="copySystemUrl()">📋 複製帶有連線設定的專屬 Link</button>
+      </div>
+    </div>
+
+    <div class="tutorial-section">
+      <h3>🚀 步驟 3：Google Apps Script 部署詳細指引</h3>
+      <ol>
+        <li>開啟你剛建立好的<strong>個人專屬 Google Sheet 副本</strong>。</li>
+        <li>點擊上方選單列的 <strong>「擴充功能」 ➔ 「Apps Script」</strong>。</li>
+        <li>將系統提供最新的後端 JavaScript 程式碼完整貼入 <span class="highlight-code">Code.gs</span> 檔案中並儲存。</li>
+        <li>點擊右上角藍色的 <strong>「部署」 ➔ 「新增部署」</strong>。</li>
+        <li>齒輪圖示選擇 <strong>「網頁應用程式」</strong>：
+          <ul>
+            <li>執行身份：<strong>「我」</strong></li>
+            <li>誰有存取權限：<strong>「任何人」 (Anyone)</strong> <i>(極為重要！)</i></li>
+          </ul>
+        </li>
+        <li>點擊「部署」並授權存取，將複製到的 <span class="highlight-code">Web App URL</span> 貼回上方的設定箱點擊儲存即可！</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="themeModal" onclick="if(event.target===this)closeThemeModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+        <h3 style="margin:0;">🎨 個人化介面設定</h3>
+        <button type="button" onclick="closeThemeModal()" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:bold; font-size:1.1em;">✕</button>
+      </div>
+      <div style="margin-bottom:20px;">
+        <label style="font-weight:bold;">🎨 點擊按鈕選取主題顏色：</label>
+        <div class="option-btn-grid" id="colorBtnGroup">
+          <button type="button" class="option-btn" data-theme="blue" onclick="selectThemeBtn('blue')">💙 藍色</button>
+          <button type="button" class="option-btn" data-theme="orange" onclick="selectThemeBtn('orange')">🧡 橙色</button>
+          <button type="button" class="option-btn" data-theme="yellow" onclick="selectThemeBtn('yellow')">💛 黃色</button>
+          <button type="button" class="option-btn" data-theme="green" onclick="selectThemeBtn('green')">💚 綠色</button>
+          <button type="button" class="option-btn" data-theme="black" onclick="selectThemeBtn('black')">🖤 黑色</button>
+          <button type="button" class="option-btn" data-theme="purple" onclick="selectThemeBtn('purple')">💜 紫色</button>
+        </div>
+      </div>
+      <div style="margin-bottom:25px;">
+        <label style="font-weight:bold;">🔤 點擊按鈕選取字體大小：</label>
+        <div class="option-btn-grid" style="grid-template-columns: repeat(2, 1fr);" id="fontBtnGroup">
+          <button type="button" class="option-btn" data-size="13px" onclick="selectFontBtn('13px')">小 (13px)</button>
+          <button type="button" class="option-btn" data-size="15px" onclick="selectFontBtn('15px')">標準 (15px)</button>
+          <button type="button" class="option-btn" data-size="18px" onclick="selectFontBtn('18px')">大字體 (18px)</button>
+          <button type="button" class="option-btn" data-size="21px" onclick="selectFontBtn('21px')">特大字體 (21px)</button>
+        </div>
+      </div>
+      <button type="button" onclick="saveThemeSettings()" style="width:100%; padding:12px; background:var(--primary-color); color:white; border:none; border-radius:8px; font-weight:bold; font-size:1.05em; cursor:pointer;">💾 儲存並套用設定</button>
+    </div>
+  </div>
+
+  <script>
+    const THEME_PALETTES = {
+      orange: { '--primary-color': '#e65100', '--bg-color': '#fff3e0', '--card-bg': '#ffffff', '--text-color': '#3e2723', '--border-color': '#ffe0b2', '--accent-info': '#fff8e1' },
+      yellow: { '--primary-color': '#f57f17', '--bg-color': '#fffde7', '--card-bg': '#ffffff', '--text-color': '#332701', '--border-color': '#fff9c4', '--accent-info': '#fffde7' },
+      green: { '--primary-color': '#2e7d32', '--bg-color': '#f1f8e9', '--card-bg': '#ffffff', '--text-color': '#1b5e20', '--border-color': '#c8e6c9', '--accent-info': '#e8f5e9' },
+      black: { '--primary-color': '#4dabf7', '--bg-color': '#121212', '--card-bg': '#1e1e1e', '--text-color': '#e0e0e0', '--border-color': '#444444', '--accent-info': '#2a2a2a' },
+      purple: { '--primary-color': '#6f42c1', '--bg-color': '#f3e8ff', '--card-bg': '#ffffff', '--text-color': '#3b0764', '--border-color': '#d8b4fe', '--accent-info': '#faf5ff' },
+      blue: { '--primary-color': '#0056b3', '--bg-color': '#f4f7f9', '--card-bg': '#ffffff', '--text-color': '#333333', '--border-color': '#cccccc', '--accent-info': '#f0f7ff' }
+    };
+
+    let tempSelectedTheme = 'blue', tempSelectedFont = '15px';
+
+    function applySavedTheme() {
+      const theme = localStorage.getItem('homework_theme') || 'blue';
+      const fontSize = localStorage.getItem('homework_font_size') || '15px';
+      const root = document.documentElement;
+      const palette = THEME_PALETTES[theme] || THEME_PALETTES.blue;
+      root.style.setProperty('--base-font-size', fontSize);
+      Object.keys(palette).forEach(k => root.style.setProperty(k, palette[k]));
+    }
+
+    function openThemeModal() {
+      const m = document.getElementById('themeModal');
+      if (!m) return;
+      tempSelectedTheme = localStorage.getItem('homework_theme') || 'blue';
+      tempSelectedFont = localStorage.getItem('homework_font_size') || '15px';
+      selectThemeBtn(tempSelectedTheme);
+      selectFontBtn(tempSelectedFont);
+      m.style.display = 'flex';
+    }
+    function selectThemeBtn(t) { tempSelectedTheme = t; document.querySelectorAll('#colorBtnGroup .option-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-theme') === t)); }
+    function selectFontBtn(s) { tempSelectedFont = s; document.querySelectorAll('#fontBtnGroup .option-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-size') === s)); }
+    function closeThemeModal() { const m = document.getElementById('themeModal'); if (m) m.style.display = 'none'; }
+    function saveThemeSettings() { localStorage.setItem('homework_theme', tempSelectedTheme); localStorage.setItem('homework_font_size', tempSelectedFont); applySavedTheme(); closeThemeModal(); }
+
+    function setBanner(type, text) {
+      const el = document.getElementById('saveStatusBanner');
+      if (!el) return;
+      el.className = `status-banner ${type}`;
+      el.textContent = text;
+    }
+
+    window.onload = function() {
+      applySavedTheme();
+      document.getElementById('academicYearInput').value = localStorage.getItem('homework_academic_year') || '2026-2027';
+      document.getElementById('teacherCodeInput').value = localStorage.getItem('homework_teacher_code') || '';
+      document.getElementById('apiUrlInput').value = localStorage.getItem('homework_system_api_url') || '';
+      updateSysUrlDisplay();
+    };
+
+    function navigateToHome() {
+      const currentPath = window.location.pathname;
+      const directory = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
+      window.location.replace(window.location.origin + directory + 'index.html');
+    }
+
+    function updateSysUrlDisplay() {
+      const currentPath = window.location.pathname;
+      const directory = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
+      const indexUrl = window.location.origin + directory + 'index.html';
+
+      const year = encodeURIComponent(document.getElementById('academicYearInput').value.trim() || '2026-2027');
+      const teacher = encodeURIComponent(document.getElementById('teacherCodeInput').value.trim() || '');
+      const api = encodeURIComponent(document.getElementById('apiUrlInput').value.trim());
+      const sheet = encodeURIComponent(localStorage.getItem('homework_sheet_url') || '');
+
+      if (!document.getElementById('apiUrlInput').value.trim()) {
+        document.getElementById('sysUrlDisplay').textContent = '(請先在上方填寫 Web App URL)';
+        return;
+      }
+
+      document.getElementById('sysUrlDisplay').textContent = `${indexUrl}?year=${year}&teacher=${teacher}&api=${api}&sheet=${sheet}`;
+    }
+
+    function copySystemUrl() {
+      const displayUrl = document.getElementById('sysUrlDisplay').textContent;
+      if (displayUrl.startsWith('(')) {
+        alert('⚠️ 請先填寫 Web App URL 才能產生專屬 Link！');
+        return;
+      }
+      navigator.clipboard.writeText(displayUrl)
+        .then(() => alert('✅ 帶有連線設定與試算表連結的專屬 Link 已成功複製！'))
+        .catch(() => alert('請手動複製網址：
+' + displayUrl));
+    }
+
+    function saveSettings() {
+      const year = document.getElementById('academicYearInput').value.trim() || '2026-2027';
+      const teacher = document.getElementById('teacherCodeInput').value.trim();
+      const url = document.getElementById('apiUrlInput').value.trim();
+
+      if (!teacher) {
+        setBanner('warn', '⚠️ 請輸入你的老師代號（例如：T01、ChanSir）！');
+        alert('⚠️ 請輸入你的老師代號（例如：T01、ChanSir）！');
+        return;
+      }
+      if (!url || !/^https?:\/\//i.test(url)) {
+        setBanner('warn', '⚠️ 請輸入有效的 Web App URL（需以 http:// 或 https:// 開頭）！');
+        alert('⚠️ 請輸入有效的 Web App URL！');
+        return;
+      }
+
+      localStorage.setItem('homework_academic_year', year);
+      localStorage.setItem('homework_teacher_code', teacher);
+      localStorage.setItem('homework_system_api_url', url);
+      updateSysUrlDisplay();
+
+      const btn = document.getElementById('saveSettingsBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在儲存並連接 Google Sheet...';
+      setBanner('info', '⏳ 本機設定已儲存，正在連線至 Web App 並重命名 Sheet...');
+
+      const testApiUrl = `${url}?action=getInitialData&academicYear=${encodeURIComponent(year)}&teacherCode=${encodeURIComponent(teacher)}&_t=${Date.now()}`;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+
+      fetch(testApiUrl, { signal: controller.signal })
+        .then(res => res.text())
+        .then(rawText => {
+          clearTimeout(timer);
+          btn.disabled = false;
+          btn.textContent = '💾 儲存系統設定並自動重命名專屬 Sheet';
+
+          let data = null;
+          try {
+            data = JSON.parse(rawText);
+          } catch (_) {
+            setBanner('warn', '⚠️ 已儲存本機設定，但 Web App 回傳非 JSON 格式。請確認 Apps Script 部署權限為「任何人」及已建立新部署版本。');
+            alert('⚠️ 已儲存本機設定，但 Web App 回應異常。請確認部署權限為「任何人」。');
+            return;
+          }
+
+          if (data.spreadsheetUrl) {
+            localStorage.setItem('homework_sheet_url', data.spreadsheetUrl);
+            updateSysUrlDisplay();
+          }
+
+          if (data.status === 'success' || data.spreadsheetUrl) {
+            setBanner('ok', `✅ 設定已儲存並完成連線！Sheet 名稱已同步為【${year}】班級功課記錄系統 (${teacher})`);
+            alert(`✅ 連線成功！你的 Google Sheet 已根據輸入自動重命名為：
+【${year}】班級功課記錄系統 (${teacher})`);
+            navigateToHome();
+          } else {
+            const msg = data.message || '請檢查 Apps Script 後端程式或試算表權限';
+            setBanner('warn', `⚠️ 設定已儲存，但後端回傳提示：${msg}`);
+            alert(`⚠️ 設定已儲存，但連線未完成：${msg}`);
+          }
+        })
+        .catch(err => {
+          clearTimeout(timer);
+          btn.disabled = false;
+          btn.textContent = '💾 儲存系統設定並自動重命名專屬 Sheet';
+          const reason = err && err.name === 'AbortError' ? '連線逾時（超過 12 秒）' : '網路或權限錯誤（CORS / 未設為「任何人」）';
+          setBanner('warn', `⚠️ 本機設定已儲存，但連線測試失敗（${reason}）。你仍可按左上角「返回主頁登記」或檢查 Web App 部署權限。`);
+          alert(`⚠️ 本機設定已儲存，但連線測試失敗（${reason}）。請檢查 Web App URL 與「誰有存取權限：任何人」。`);
+        });
+    }
+  </script>
+</body>
+</html>

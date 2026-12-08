@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-HANT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>建立範本與部署教學 - 班級功課記錄系統</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    .nav-btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .template-card {
+      background: #e6fffa;
+      border: 2px dashed #319795;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      text-align: center;
+      color: #1d3538;
+    }
+
+    .template-warning {
+      margin: 10px auto 0;
+      max-width: 720px;
+      background: #fff5f5;
+      border: 1px solid #feb2b2;
+      color: #9b2c2c;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9em;
+      font-weight: bold;
+    }
+
+    .template-btn {
+      display: inline-block;
+      background-color: #319795;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 12px 28px;
+      border-radius: 30px;
+      font-size: 1.1em;
+      font-weight: bold;
+      margin-top: 12px;
+      box-shadow: 0 4px 10px rgba(49, 151, 149, 0.3);
+    }
+
+    .config-card {
+      background-color: var(--accent-info);
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+    }
+
+    .form-group { margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-weight: bold; font-size: 0.9em; }
+    .form-group input {
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.95em;
+      background: var(--card-bg);
+      color: var(--text-color);
+    }
+
+    .save-btn {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1em;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .sys-link-card {
+      background-color: #e8f5e9;
+      border: 1px solid #81c784;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      text-align: center;
+      color: #1b5e20;
+    }
+
+    .sys-link-btn {
+      background-color: #2e7d32;
+      color: #ffffff;
+      border: none;
+      padding: 10px 20px;
+      font-weight: bold;
+      border-radius: 20px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .tutorial-section {
+      background: var(--accent-info);
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .tutorial-section h3 { color: var(--primary-color); margin-top: 0; }
+    .tutorial-section ol { padding-left: 20px; line-height: 1.8; }
+    .highlight-code { background-color: rgba(0, 0, 0, 0.06); padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>📖 建立範本與部署教學</h1>
+      <div class="nav-btn-group">
+        <button type="button" class="nav-btn btn-theme" onclick="openThemeModal()">🎨 個人化介面</button>
+        <button type="button" class="nav-btn" onclick="navigateToPage('index.html', true)">⬅️ 返回主頁登記</button>
+      </div>
+    </div>
+
+    <div class="template-card">
+      <h2 style="margin:0; color:#234e52;">📋 步驟 1：建立 Google Sheets 試算表範本</h2>
+      <p style="margin: 8px 0; color:#4a5568; font-size: 0.95em;">點擊下方按鈕以複製個人專屬的「功課明細」與「欠交統計」試算表副本：</p>
+      <a href="https://docs.google.com/spreadsheets/d/1adJl9KBopheSTd9ArqHPQw3HBaAkuDrzmUomjyEPuE8/copy" target="_blank" rel="noopener noreferrer" class="template-btn">
+        📄 點此建立 Google Sheets 範本副本
+      </a>
+      <div class="template-warning">
+        ⚠️ 提醒：請務必按上方按鈕建立自己的副本使用，切勿直接在原範本檔案編輯或填寫資料，以免修改遺失或影響他人複製。
+      </div>
+    </div>
+
+    <div class="config-card">
+      <h2>🛠️ 步驟 2：系統連線與設定箱</h2>
+      <p style="font-size:0.9em;">完成 Apps Script 部署後，請將你的 Web App URL 與老師代號填入下方並儲存：</p>
+
+      <div class="form-group">
+        <label for="academicYearInput">🏫 當前學年：</label>
+        <input type="text" id="academicYearInput" placeholder="例：2026-2027" oninput="updateSysUrlDisplay()">
+      </div>
+
+      <div class="form-group">
+        <label for="teacherCodeInput">👨‍🏫 老師代號 (例如：T01、ChanSir)：</label>
+        <input type="text" id="teacherCodeInput" placeholder="請輸入你的老師代號" oninput="updateSysUrlDisplay()">
+      </div>
+
+      <div class="form-group">
+        <label for="apiUrlInput">🔗 Google Apps Script Web App URL：</label>
+        <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" oninput="updateSysUrlDisplay()">
+      </div>
+
+      <button type="button" class="save-btn" onclick="saveSettings()">💾 儲存系統設定並自動重命名專屬 Sheet</button>
+
+      <div class="sys-link-card">
+        <strong>📱 你的系統連線專屬 Link (可分享至其他裝置自動帶入設定)：</strong><br>
+        <span id="sysUrlDisplay" style="font-size:0.85em; word-break:break-all; color:#1b5e20;">(請先填寫上方 Web App URL)</span><br>
+        <button type="button" class="sys-link-btn" onclick="copySystemUrl()">📋 複製帶有連線設定的專屬 Link</button>
+      </div>
+    </div>
+
+    <div class="tutorial-section">
+      <h3>🚀 步驟 3：Google Apps Script 部署詳細指引</h3>
+      <ol>
+        <li>開啟你剛建立好的<strong>個人專屬 Google Sheet 副本</strong>。</li>
+        <li>點擊上方選單列的 <strong>「擴充功能」 ➔ 「Apps Script」</strong>。</li>
+        <li>將系統提供最新的後端 JavaScript 程式碼完整貼入 <span class="highlight-code">Code.gs</span> 檔案中並儲存。</li>
+        <li>點擊右上角藍色的 <strong>「部署」 ➔ 「新增部署」</strong>。</li>
+        <li>齒輪圖示選擇 <strong>「網頁應用程式」</strong>：
+          <ul>
+            <li>執行身份：<strong>「我」</strong></li>
+            <li>誰有存取權限：<strong>「任何人」 (Anyone)</strong> <i>(極為重要！)</i></li>
+          </ul>
+        </li>
+        <li>點擊「部署」並授權存取，將複製到的 <span class="highlight-code">Web App URL</span> 貼回上方的設定箱點擊儲存即可！</li>
+      </ol>
+    </div>
+  </div>
+
+  <div id="themeModalContainer"></div>
+
+  <script src="theme.js"></script>
+  <script>
+    window.onload = function() {
+      document.getElementById('themeModalContainer').innerHTML = getThemeModalHtml('💾 儲存並套用設定');
+      applySavedTheme();
+      document.getElementById('academicYearInput').value = localStorage.getItem('homework_academic_year') || '2026-2027';
+      document.getElementById('teacherCodeInput').value = localStorage.getItem('homework_teacher_code') || '';
+      document.getElementById('apiUrlInput').value = localStorage.getItem('homework_system_api_url') || '';
+      updateSysUrlDisplay();
+    };
+
+    function updateSysUrlDisplay() {
+      const currentPath = window.location.pathname;
+      const directory = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
+      const indexUrl = window.location.origin + directory + 'index.html';
+
+      const year = encodeURIComponent(document.getElementById('academicYearInput').value.trim() || '2026-2027');
+      const teacher = encodeURIComponent(document.getElementById('teacherCodeInput').value.trim() || '');
+      const api = encodeURIComponent(document.getElementById('apiUrlInput').value.trim());
+      const sheet = encodeURIComponent(localStorage.getItem('homework_sheet_url') || '');
+
+      if (!document.getElementById('apiUrlInput').value.trim()) {
+        document.getElementById('sysUrlDisplay').textContent = '(請先在上方填寫 Web App URL)';
+        return;
+      }
+
+      const fullDedicatedUrl = `${indexUrl}?year=${year}&teacher=${teacher}&api=${api}&sheet=${sheet}`;
+      document.getElementById('sysUrlDisplay').textContent = fullDedicatedUrl;
+    }
+
+    function copySystemUrl() {
+      const displayUrl = document.getElementById('sysUrlDisplay').textContent;
+      if (displayUrl.startsWith('(')) {
+        alert('⚠️ 請先填寫 Web App URL 才能產生專屬 Link！');
+        return;
+      }
+      if (!localStorage.getItem('homework_sheet_url')) {
+        alert('⚠️ 尚未取得專屬 Google Sheet 連結，建議先按「儲存系統設定」完成綁定後再複製。');
+      }
+      navigator.clipboard.writeText(displayUrl)
+        .then(() => alert('✅ 帶有連線設定與試算表連結的專屬 Link 已成功複製！'))
+        .catch(() => alert('請手動複製網址：
+' + displayUrl));
+    }
+
+    function saveSettings() {
+      const year = document.getElementById('academicYearInput').value.trim() || '2026-2027';
+      const teacher = document.getElementById('teacherCodeInput').value.trim();
+      const url = document.getElementById('apiUrlInput').value.trim();
+
+      if (!teacher) {
+        alert('⚠️ 請輸入你的老師代號（例如：T01、ChanSir）！');
+        return;
+      }
+      if (!url) {
+        alert('⚠️ 請輸入有效的 Web App URL！');
+        return;
+      }
+
+      localStorage.setItem('homework_academic_year', year);
+      localStorage.setItem('homework_teacher_code', teacher);
+      localStorage.setItem('homework_system_api_url', url);
+
+      const testApiUrl = `${url}?action=getInitialData&academicYear=${encodeURIComponent(year)}&teacherCode=${encodeURIComponent(teacher)}`;
+
+      fetch(testApiUrl)
+        .then(res => res.json())
+        .then(res => {
+          if (res.spreadsheetUrl) {
+            localStorage.setItem('homework_sheet_url', res.spreadsheetUrl);
+            updateSysUrlDisplay();
+            alert(`✅ 連線成功！你的 Google Sheet 已根據輸入自動重命名為：
+【${year}】班級功課記錄系統 (${teacher})`);
+          } else {
+            alert('✅ 設定已成功儲存！即將返回主頁。');
+          }
+          navigateToPage('index.html', true);
+        })
+        .catch(() => {
+          alert('⚠️ 設定已儲存，但測試連線失敗，請檢查 Web App URL 是否權限設定為「任何人」。');
+          navigateToPage('index.html', true);
+        });
+    }
+  </script>
+</body>
+</html>

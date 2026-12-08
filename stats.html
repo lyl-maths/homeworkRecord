@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-HANT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>學生功課欠交日數統計</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    .nav-btn-group { display: flex; gap: 8px; align-items: center; }
+
+    .filter-card {
+      background: var(--accent-info);
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 15px;
+    }
+
+    @media (max-width: 960px) {
+      .filter-card { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .filter-card { grid-template-columns: 1fr; }
+    }
+
+    .filter-group { display: flex; flex-direction: column; }
+    .filter-group label { font-weight: bold; margin-bottom: 6px; font-size: 0.9em; }
+    .filter-group input, .filter-group select {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--card-bg);
+      color: var(--text-color);
+    }
+
+    .search-btn {
+      grid-column: 1 / -1;
+      background-color: var(--primary-color);
+      color: #ffffff;
+      border: none;
+      padding: 12px;
+      font-size: 1.05em;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .search-btn:disabled { background-color: #a0aec0 !important; cursor: not-allowed !important; }
+
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .clear-filter-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--accent-info);
+      color: var(--text-color);
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.88em;
+    }
+
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    .data-table th, .data-table td { border: 1px solid var(--border-color); padding: 10px; text-align: left; }
+    .data-table th { background-color: var(--accent-info); color: var(--primary-color); }
+
+    .badge-type { background: #e2e8f0; color: #1e293b; padding: 4px 10px; border-radius: 6px; font-size: 0.85em; font-weight: bold; display: inline-block; }
+    .badge-missing { background: #dc3545; color: #ffffff; padding: 3px 8px; border-radius: 12px; font-size: 0.85em; font-weight: bold; }
+    .badge-date { background: #d97706; color: #ffffff; padding: 3px 8px; border-radius: 12px; font-size: 0.85em; font-weight: bold; }
+    .badge-overdue-fix { background: #e65100; color: #ffffff; padding: 3px 8px; border-radius: 12px; font-size: 0.85em; font-weight: bold; }
+
+    .student-row-click { cursor: pointer; }
+    .student-row-click:hover { background-color: rgba(128, 128, 128, 0.12); }
+    .student-row-selected { background-color: rgba(0, 86, 179, 0.12); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>📊 學生功課欠交日數統計</h1>
+      <div class="nav-btn-group">
+        <button type="button" class="nav-btn btn-theme" onclick="openThemeModal()" title="個人化介面">⚙️</button>
+        <button type="button" class="nav-btn" onclick="navigateToPage('index.html', true)">⬅️ 返回主頁</button>
+      </div>
+    </div>
+
+    <div class="filter-card">
+      <div class="filter-group">
+        <label for="startDate">開始日期：</label>
+        <input type="date" id="startDate" onchange="fetchStatsData()">
+      </div>
+      <div class="filter-group">
+        <label for="endDate">結束日期：</label>
+        <input type="date" id="endDate" onchange="fetchStatsData()">
+      </div>
+      <div class="filter-group">
+        <label for="subjectSelect">科目：</label>
+        <select id="subjectSelect" onchange="fetchStatsData()"><option value="ALL">全部科目</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="classSelect">班別：</label>
+        <select id="classSelect" onchange="fetchStatsData()"><option value="ALL">全部班別</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="studentSelect">👤 特定學生：</label>
+        <select id="studentSelect" onchange="onStudentFilterChange()"><option value="ALL">全部學生</option></select>
+      </div>
+      <button type="button" class="search-btn" id="searchBtn" onclick="fetchStatsData()">🔍 查詢統計資料</button>
+    </div>
+
+    <div class="section-header-row">
+      <h2 style="margin:0;">📈 欠交總計摘要 (點擊學生可直接篩選明細)</h2>
+      <button type="button" class="clear-filter-btn" onclick="resetStudentFilter()">↩️ 顯示全部學生</button>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>班別</th>
+          <th>學號</th>
+          <th>學生姓名</th>
+          <th>❌ 欠交日數 (累計)</th>
+          <th>📅 欠日期次數 (累計)</th>
+          <th>✏️ 欠改正次數 (累計)</th>
+        </tr>
+      </thead>
+      <tbody id="summaryTableBody">
+        <tr><td colspan="6" style="text-align:center;">請點擊「查詢統計資料」載入數據。</td></tr>
+      </tbody>
+    </table>
+
+    <h2 style="margin-top:35px;">📝 <span id="recordsTitle">學生功課未完成/欠交紀錄清單</span></h2>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>派發日期</th>
+          <th>科目</th>
+          <th>班別</th>
+          <th>學生姓名</th>
+          <th>功課種類</th>
+          <th>頁數/細項</th>
+          <th>狀態</th>
+        </tr>
+      </thead>
+      <tbody id="recordsTableBody">
+        <tr><td colspan="7" style="text-align:center;">尚無明細記錄。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="themeModalContainer"></div>
+
+  <script src="theme.js"></script>
+  <script>
+    let rawSummaryData = [];
+    let rawRecordsData = [];
+
+    window.onload = function() {
+      document.getElementById('themeModalContainer').innerHTML = getThemeModalHtml('💾 儲存設定');
+      applySavedTheme();
+      const today = new Date().toISOString().split('T')[0];
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      document.getElementById('startDate').value = thirtyDaysAgo;
+      document.getElementById('endDate').value = today;
+      fetchStatsData();
+    };
+
+    function fetchStatsData() {
+      const apiUrl = localStorage.getItem('homework_system_api_url');
+      if (!apiUrl) {
+        alert('請先到「教學」頁設定 Web App URL！');
+        return;
+      }
+      const sDate = document.getElementById('startDate').value;
+      const eDate = document.getElementById('endDate').value;
+      if (sDate && eDate && sDate > eDate) {
+        alert('⚠️ 開始日期不能晚於結束日期，請重新選擇！');
+        return;
+      }
+
+      const btn = document.getElementById('searchBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ 載入中...';
+      const sub = document.getElementById('subjectSelect').value;
+      const cls = document.getElementById('classSelect').value;
+
+      const url = `${apiUrl}?action=getStats&startDate=${encodeURIComponent(sDate)}&endDate=${encodeURIComponent(eDate)}&subject=${encodeURIComponent(sub)}&classGroup=${encodeURIComponent(cls)}`;
+      fetch(url)
+        .then(res => res.json())
+        .then(res => {
+          btn.disabled = false;
+          btn.textContent = '🔍 查詢統計資料';
+          if (res.status === 'success') {
+            updateFilterOptions(res.subjects || [], res.classes || []);
+            rawSummaryData = res.summary || [];
+            rawRecordsData = res.records || [];
+            populateStudentDropdown();
+            renderSummaryTable();
+            renderRecordsTable();
+          } else {
+            alert('⚠️ 查詢失敗：' + (res.message || '請稍後再試'));
+          }
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = '🔍 查詢統計資料';
+          alert('⚠️ 連線錯誤，請檢查 Web App URL 或網路狀態。');
+        });
+    }
+
+    function updateFilterOptions(subjects, classes) {
+      const subSel = document.getElementById('subjectSelect');
+      const clsSel = document.getElementById('classSelect');
+      const curSub = subSel.value;
+      const curCls = clsSel.value;
+
+      subSel.innerHTML = '<option value="ALL">全部科目</option>';
+      subjects.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        if (s === curSub) opt.selected = true;
+        subSel.appendChild(opt);
+      });
+
+      clsSel.innerHTML = '<option value="ALL">全部班別</option>';
+      classes.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        if (c === curCls) opt.selected = true;
+        clsSel.appendChild(opt);
+      });
+    }
+
+    function populateStudentDropdown() {
+      const sel = document.getElementById('studentSelect');
+      const cur = sel.value;
+      sel.innerHTML = '<option value="ALL">全部學生</option>';
+      rawSummaryData.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = String(st.studentId);
+        opt.textContent = `(${st.classGroup}) (${st.studentId}) ${st.studentName}`;
+        if (String(st.studentId) === cur) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      if (sel.value !== cur) sel.value = 'ALL';
+    }
+
+    function onStudentFilterChange() {
+      renderSummaryTable();
+      renderRecordsTable();
+    }
+
+    function resetStudentFilter() {
+      document.getElementById('studentSelect').value = 'ALL';
+      onStudentFilterChange();
+    }
+
+    function selectStudentRow(studentId) {
+      document.getElementById('studentSelect').value = String(studentId);
+      onStudentFilterChange();
+    }
+
+    function renderSummaryTable() {
+      const tbody = document.getElementById('summaryTableBody');
+      tbody.innerHTML = '';
+      const selId = document.getElementById('studentSelect').value;
+      const list = selId === 'ALL'
+        ? rawSummaryData
+        : rawSummaryData.filter(st => String(st.studentId) === selId);
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888;">此期間無記錄。</td></tr>';
+        return;
+      }
+
+      list.forEach(item => {
+        const sid = escapeHtml(item.studentId);
+        const tr = document.createElement('tr');
+        tr.className = 'student-row-click' + (selId === String(item.studentId) ? ' student-row-selected' : '');
+        tr.onclick = () => selectStudentRow(item.studentId);
+        tr.innerHTML = `
+          <td>${escapeHtml(item.classGroup)}</td>
+          <td>${sid}</td>
+          <td><strong>${escapeHtml(item.studentName)}</strong></td>
+          <td><span class="badge-missing">${escapeHtml(item.missingDays || 0)} 天</span></td>
+          <td><span class="badge-date">${escapeHtml(item.missingDateCount || 0)} 次</span></td>
+          <td><span class="badge-overdue-fix">${escapeHtml(item.overdueFixCount || 0)} 次</span></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderRecordsTable() {
+      const tbody = document.getElementById('recordsTableBody');
+      tbody.innerHTML = '';
+      let filtered = rawRecordsData;
+      const selId = document.getElementById('studentSelect').value;
+      if (selId !== 'ALL') {
+        filtered = filtered.filter(r => String(r.studentId) === selId);
+      }
+
+      const active = filtered.filter(r => {
+        const st = String(r.status || '');
+        return st.includes('欠交') || st.includes('欠日期') || st.includes('欠改正');
+      });
+
+      if (active.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#28a745; font-weight:bold;">🎉 無未完成或需跟進紀錄！</td></tr>';
+        return;
+      }
+
+      active.forEach(item => {
+        const st = String(item.status || '');
+        let bClass = 'badge-missing';
+        if (st.includes('欠日期')) bClass = 'badge-date';
+        else if (st.includes('欠改正')) bClass = 'badge-overdue-fix';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(item.date)}</td>
+          <td>${escapeHtml(item.subject)}</td>
+          <td>${escapeHtml(item.classGroup)}</td>
+          <td><strong>(${escapeHtml(item.studentId)}) ${escapeHtml(item.studentName)}</strong></td>
+          <td><span class="badge-type">${escapeHtml(item.type)}</span></td>
+          <td>${escapeHtml(item.details)}</td>
+          <td><span class="${bClass}">${escapeHtml(st)}</span></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+</html>

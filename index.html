@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-HANT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>班級功課記錄系統</title>
+  <link rel="stylesheet" href="common.css">
+  <style>
+    .header-btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-sheet { background-color: #1d6f42; }
+    .btn-stats { background-color: #d9480f; }
+    .btn-tutorial { background-color: #319795; }
+    .btn-reset { background-color: #dc3545; }
+
+    .system-info-bar {
+      background-color: var(--accent-info);
+      border: 1px solid var(--border-color);
+      padding: 12px 18px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .copy-sys-link-btn {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 0.85em;
+      cursor: pointer;
+      font-weight: bold;
+      margin-left: 10px;
+    }
+
+    .tab-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 24px;
+      font-size: 1.1em;
+      font-weight: bold;
+      border: 2px solid var(--primary-color);
+      background-color: var(--card-bg);
+      color: var(--primary-color);
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: center;
+      min-width: 90px;
+    }
+    .tab-btn.active { background-color: var(--primary-color); color: #ffffff; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin-bottom: 15px;
+      background: var(--accent-info);
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    @media (max-width: 900px) {
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    .form-group { display: flex; flex-direction: column; }
+    .form-group.full-width { grid-column: 1 / -1; }
+    .form-group label { font-weight: bold; margin-bottom: 6px; font-size: 0.9em; }
+    .form-group input {
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      width: 100%;
+      background: var(--card-bg);
+      color: var(--text-color);
+    }
+
+    .type-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; min-height: 38px; }
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border: 1px solid var(--border-color);
+      background-color: var(--card-bg);
+      border-radius: 20px;
+      font-size: 0.9em;
+      cursor: pointer;
+    }
+    .type-badge.active { background-color: #28a745; color: #ffffff; border-color: #28a745; font-weight: bold; }
+
+    .start-grading-box {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .quick-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .quick-input {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      font-size: 0.9em;
+    }
+    .mini-btn {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: var(--accent-info);
+      color: var(--text-color);
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.88em;
+    }
+
+    .start-grading-btn {
+      background-color: #d97706;
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1em;
+      font-weight: bold;
+      border-radius: 25px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(217, 119, 6, 0.28);
+    }
+    .start-grading-btn:disabled, .submit-btn:disabled {
+      background-color: #a0aec0 !important;
+      cursor: not-allowed !important;
+      box-shadow: none !important;
+    }
+
+    .student-list-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 15px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--primary-color);
+    }
+
+    .student-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--card-bg);
+      transition: background-color 0.15s;
+    }
+    .student-row.unselected-highlight {
+      background-color: rgba(220, 53, 69, 0.08);
+      outline: 2px solid #dc3545;
+      border-radius: 6px;
+    }
+
+    .prev-record-box {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.88em;
+      margin-right: 6px;
+      color: #332701;
+    }
+    .prev-record-text { color: #c62828; font-weight: bold; }
+
+    .fix-btn-group { display: inline-flex; gap: 4px; }
+    .fix-btn {
+      padding: 4px 8px;
+      border: 1px solid #ccc;
+      background: #ffffff;
+      color: #222222;
+      border-radius: 4px;
+      font-size: 0.82em;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .fix-btn.active[data-fix="要改正"] { background-color: #ffc107; color: #000000; border-color: #ffc107; }
+    .fix-btn.active[data-fix="欠改正"] { background-color: #e65100; color: #ffffff; border-color: #e65100; }
+    .fix-btn.active[data-fix="已完成改正"] { background-color: #28a745; color: #ffffff; border-color: #28a745; }
+
+    .status-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .status-btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border-color);
+      background-color: var(--accent-info);
+      color: var(--text-color);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9em;
+      font-weight: bold;
+    }
+    .status-btn[data-status="全對"].active { background-color: #28a745; color: #ffffff; border-color: #28a745; }
+    .status-btn[data-status="欠交"].active { background-color: #dc3545; color: #ffffff; border-color: #dc3545; }
+    .status-btn[data-status="要改正"].active { background-color: #ffc107; color: #000000; border-color: #ffc107; }
+    .status-btn[data-status="缺席"].active { background-color: #6c757d; color: #ffffff; border-color: #6c757d; }
+    .status-btn[data-status="申請延期"].active { background-color: #6f42c1; color: #ffffff; border-color: #6f42c1; }
+
+    .date-issue-btn {
+      padding: 6px 12px;
+      border: 1px dashed #d97706;
+      background-color: var(--card-bg);
+      color: #d97706;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9em;
+      font-weight: bold;
+    }
+    .date-issue-btn.active { background-color: #d97706; color: #ffffff; border-style: solid; border-color: #d97706; }
+
+    .submit-box { margin-top: 30px; text-align: center; }
+    .submit-btn {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      border: none;
+      padding: 14px 40px;
+      font-size: 1.1em;
+      font-weight: bold;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>📚 班級功課記錄系統</h1>
+      <div class="header-btn-group">
+        <button type="button" class="btn-action btn-theme" onclick="openThemeModal()" title="個人化介面">⚙️</button>
+        <button type="button" class="btn-action btn-sheet" onclick="openGoogleSheet()">📊 Google Sheet</button>
+        <button type="button" class="btn-action btn-stats" onclick="navigateToPage('stats.html')">📊 統計</button>
+        <button type="button" class="btn-action btn-tutorial" onclick="navigateToPage('tutorial.html')">📖 教學</button>
+        <button type="button" class="btn-action btn-reset" onclick="resetSystem()">🔄 重置</button>
+      </div>
+    </div>
+
+    <div class="system-info-bar">
+      <div>
+        🏫 學年：<strong id="displayYear">2026-2027</strong> |
+        👨‍🏫 老師代號：<strong id="displayTeacher">-</strong>
+        <button type="button" class="copy-sys-link-btn" onclick="copySystemUrl()">🔗 複製專屬 Link</button>
+      </div>
+      <div>
+        📘 當前科目：
+        <select id="subjectSelect" onchange="onSubjectChange()" style="padding: 6px 12px; font-weight: bold; border-radius: 6px; background:var(--card-bg); color:var(--text-color);">
+          <option value="">(載入中...)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tab-group" id="classTabGroup"></div>
+
+    <h3>📝 今日新功課記錄</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="issueDate">派發日期：</label>
+        <input type="date" id="issueDate">
+      </div>
+      <div class="form-group">
+        <label for="checkDate">批改日期：</label>
+        <input type="date" id="checkDate">
+      </div>
+      <div class="form-group">
+        <label for="pages">頁數/題數：</label>
+        <input type="text" id="pages" placeholder="例：p.12-13 或 Q1-Q5">
+      </div>
+      <div class="form-group">
+        <label for="questions">功課細項：</label>
+        <input type="text" id="questions" placeholder="例：工作紙(一) 或 /">
+      </div>
+
+      <div class="form-group full-width">
+        <label>功課種類 (點擊選取)：</label>
+        <div class="type-buttons" id="typeButtons"></div>
+      </div>
+    </div>
+
+    <div class="start-grading-box">
+      <div class="quick-tools">
+        <input type="text" id="studentSearchInput" class="quick-input" placeholder="🔎 搜尋學號或姓名..." oninput="filterStudentRows()">
+        <button type="button" class="mini-btn" onclick="reuseLastHomeworkDetails()">↩️ 沿用上次頁數/細項</button>
+      </div>
+      <button type="button" class="start-grading-btn" id="startGradingBtn" onclick="startGrading()">🔍 載入上次跟進紀錄</button>
+    </div>
+
+    <div class="student-list-header">
+      <h3>
+        學生狀態 (科目：<span id="currentSubjectText" style="color:var(--primary-color);">-</span> |
+        班別：<span id="currentClassText" style="color:var(--primary-color);">-</span> |
+        功課：<span id="currentTypeText" style="color:#28a745;">-</span>)
+      </h3>
+      <div>
+        <button type="button" class="mini-btn" onclick="fetchInitialData()">🔄 重新整理</button>
+        <button type="button" class="mini-btn" onclick="setAllStatus(HW_STATUS.ALL_CORRECT)">全部設為 ✅ 全對</button>
+      </div>
+    </div>
+
+    <div id="studentContainer"></div>
+
+    <div class="submit-box">
+      <button type="button" class="submit-btn" id="submitBtn" onclick="submitHomework()">儲存新功課至 Google Sheets</button>
+    </div>
+  </div>
+
+  <div id="themeModalContainer"></div>
+
+  <script src="theme.js"></script>
+  <script>
+    let typesBySubjectMap = {};
+    let customHomeworkTypes = [];
+    let selectedType = '';
+    let rawSubjectData = {};
+    let currentSubject = '';
+    let currentClass = '';
+    let studentStates = {};
+    let studentDateIssues = {};
+    let pendingRecordsMap = {};
+    let correctionUpdates = {};
+
+    window.onload = function() {
+      document.getElementById('themeModalContainer').innerHTML = getThemeModalHtml('💾 儲存設定');
+      applySavedTheme();
+      checkAndImportUrlParams();
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('issueDate').value = today;
+      document.getElementById('checkDate').value = today;
+      document.getElementById('displayYear').innerText = localStorage.getItem('homework_academic_year') || '2026-2027';
+      document.getElementById('displayTeacher').innerText = localStorage.getItem('homework_teacher_code') || '未設定';
+      fetchInitialData();
+    };
+
+    function openGoogleSheet() {
+      const url = localStorage.getItem('homework_sheet_url');
+      if (url && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
+      else alert('⚠️ 尚未獲取專屬 Google Sheet 網址！請先到「教學」頁儲存連線設定。');
+    }
+
+    function resetSystem() {
+      if (confirm('⚠️ 確定重置系統嗎？這會清除本機所有連線設定（API 網址、學年、老師代號）與介面偏好。')) {
+        localStorage.clear();
+        alert('🧹 已重置！');
+        navigateToPage('index.html');
+      }
+    }
+
+    function checkAndImportUrlParams() {
+      const p = new URLSearchParams(window.location.search);
+      let imported = false;
+      if (p.get('api')) { localStorage.setItem('homework_system_api_url', p.get('api').trim()); imported = true; }
+      if (p.get('year')) { localStorage.setItem('homework_academic_year', p.get('year').trim()); imported = true; }
+      if (p.get('teacher')) { localStorage.setItem('homework_teacher_code', p.get('teacher').trim()); imported = true; }
+      if (p.get('sheet')) { localStorage.setItem('homework_sheet_url', p.get('sheet').trim()); imported = true; }
+      if (imported) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        alert('🎉 已自動載入連線設定！');
+      }
+    }
+
+    function copySystemUrl() {
+      const api = (localStorage.getItem('homework_system_api_url') || '').trim();
+      if (!api) {
+        alert('⚠️ 請先到「教學」頁設定 Web App URL！');
+        return;
+      }
+      const sheet = (localStorage.getItem('homework_sheet_url') || '').trim();
+      if (!sheet) {
+        alert('⚠️ 尚未取得專屬 Google Sheet 連結，建議先按一次「儲存系統設定」完成綁定再複製。');
+      }
+      const cur = window.location.pathname;
+      const baseUrl = window.location.origin + cur.substring(0, cur.lastIndexOf('/') + 1) + 'index.html';
+      const u = `${baseUrl}?year=${encodeURIComponent(localStorage.getItem('homework_academic_year') || '2026-2027')}&teacher=${encodeURIComponent(localStorage.getItem('homework_teacher_code') || '')}&api=${encodeURIComponent(api)}&sheet=${encodeURIComponent(sheet)}`;
+      navigator.clipboard.writeText(u)
+        .then(() => alert('✅ 專屬 Link 已複製！'))
+        .catch(() => alert('請手動複製以下網址：
+' + u));
+    }
+
+    function reuseLastHomeworkDetails() {
+      const lastKey = `homework_last_detail_${currentSubject}_${currentClass}`;
+      const raw = localStorage.getItem(lastKey);
+      if (!raw) {
+        alert('ℹ️ 此科目與班別暫無上次登記的頁數或細項紀錄。');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.pages !== undefined) document.getElementById('pages').value = parsed.pages;
+        if (parsed.questions !== undefined) document.getElementById('questions').value = parsed.questions;
+      } catch (_) {
+        alert('⚠️ 無法讀取上次功課細項。');
+      }
+    }
+
+    function loadHomeworkTypesForSubject() {
+      customHomeworkTypes = typesBySubjectMap[currentSubject] || ['作業', '工作紙'];
+      selectedType = customHomeworkTypes.length > 0 ? customHomeworkTypes[0] : '';
+      renderTypeButtons();
+    }
+
+    function renderTypeButtons() {
+      const c = document.getElementById('typeButtons');
+      c.innerHTML = '';
+      if (customHomeworkTypes.length === 0) {
+        c.innerHTML = '<span style="color:#888;">⚠️ 請在 Google Sheet 新增此科目的功課項目。</span>';
+        document.getElementById('currentTypeText').innerText = '未選擇';
+        return;
+      }
+      customHomeworkTypes.forEach(t => {
+        const b = document.createElement('div');
+        b.className = `type-badge ${t === selectedType ? 'active' : ''}`;
+        b.textContent = t;
+        b.onclick = () => { selectedType = t; renderTypeButtons(); };
+        c.appendChild(b);
+      });
+      document.getElementById('currentTypeText').textContent = selectedType || '未選擇';
+    }
+
+    function fetchInitialData() {
+      const apiUrl = localStorage.getItem('homework_system_api_url');
+      if (!apiUrl) {
+        document.getElementById('studentContainer').innerHTML = '<div style="padding:20px; text-align:center; color:#888;">請先到「📖 教學」頁設定 Web App URL。</div>';
+        return;
+      }
+      const query = `${apiUrl}?action=getInitialData&academicYear=${encodeURIComponent(localStorage.getItem('homework_academic_year') || '2026-2027')}&teacherCode=${encodeURIComponent(localStorage.getItem('homework_teacher_code') || '')}`;
+      fetch(query)
+        .then(res => res.json())
+        .then(res => {
+          if (res.status === 'success') {
+            rawSubjectData = res.data || {};
+            typesBySubjectMap = res.typesBySubject || {};
+            if (res.spreadsheetUrl) localStorage.setItem('homework_sheet_url', res.spreadsheetUrl);
+            renderSubjectSelect();
+          } else {
+            alert('⚠️ 載入資料失敗：' + (res.message || '請檢查後端回應'));
+          }
+        })
+        .catch(() => {
+          alert('⚠️ 無法連接後端伺服器，請檢查 Web App URL 與權限設定。');
+        });
+    }
+
+    function renderSubjectSelect() {
+      const s = document.getElementById('subjectSelect');
+      s.innerHTML = '';
+      const subjects = Object.keys(rawSubjectData);
+      subjects.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub;
+        opt.textContent = sub;
+        s.appendChild(opt);
+      });
+      if (subjects.length > 0) {
+        currentSubject = subjects[0];
+        onSubjectChange();
+      }
+    }
+
+    function onSubjectChange() {
+      currentSubject = document.getElementById('subjectSelect').value;
+      document.getElementById('currentSubjectText').textContent = currentSubject || '-';
+      loadHomeworkTypesForSubject();
+      renderClassTabs();
+    }
+
+    function renderClassTabs() {
+      const tg = document.getElementById('classTabGroup');
+      tg.innerHTML = '';
+      const list = Object.keys(rawSubjectData[currentSubject] || {});
+      list.forEach(cls => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `tab-btn ${cls === currentClass ? 'active' : ''}`;
+        b.textContent = cls;
+        b.onclick = () => switchClass(cls);
+        tg.appendChild(b);
+      });
+      if (!currentClass || !list.includes(currentClass)) currentClass = list[0] || '';
+      switchClass(currentClass);
+    }
+
+    function switchClass(cls) {
+      currentClass = cls;
+      document.getElementById('currentClassText').textContent = cls || '-';
+      document.querySelectorAll('#classTabGroup .tab-btn').forEach(b => b.classList.toggle('active', b.textContent === cls));
+      pendingRecordsMap = {};
+      correctionUpdates = {};
+      renderStudentRows();
+    }
+
+    function startGrading() {
+      const apiUrl = localStorage.getItem('homework_system_api_url');
+      if (!apiUrl) { alert('請先設定 API URL！'); return; }
+      if (!selectedType) { alert('請先選擇功課種類！'); return; }
+      const btn = document.getElementById('startGradingBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ 載入中...';
+      const url = `${apiUrl}?action=getPendingCorrections&subject=${encodeURIComponent(currentSubject)}&classGroup=${encodeURIComponent(currentClass)}&type=${encodeURIComponent(selectedType)}`;
+      fetch(url)
+        .then(res => res.json())
+        .then(res => {
+          btn.disabled = false;
+          btn.textContent = '🔍 載入上次跟進紀錄';
+          if (res.status === 'success') {
+            pendingRecordsMap = res.data || {};
+            correctionUpdates = {};
+            renderStudentRows();
+            alert('✅ 已載入紀錄！');
+          } else {
+            alert('⚠️ 載入紀錄失敗：' + (res.message || '請稍後再試'));
+          }
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = '🔍 載入上次跟進紀錄';
+          alert('⚠️ 載入失敗，請檢查網路或 Web App 權限。');
+        });
+    }
+
+    function setFixStatus(studentId, rowIndex, fixStatus) {
+      if (fixStatus) correctionUpdates[rowIndex] = fixStatus;
+      else delete correctionUpdates[rowIndex];
+      const g = document.getElementById(`fixGroup_${studentId}`);
+      if (g) {
+        g.querySelectorAll('.fix-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-fix') === fixStatus));
+      }
+    }
+
+    function renderStudentRows() {
+      const container = document.getElementById('studentContainer');
+      container.innerHTML = '';
+      studentStates = {};
+      studentDateIssues = {};
+      const list = (rawSubjectData[currentSubject] || {})[currentClass] || [];
+      if (list.length === 0) {
+        container.innerHTML = '<div style="padding:20px; text-align:center; color:#888;">無學生名單。</div>';
+        return;
+      }
+
+      const statuses = [
+        { val: HW_STATUS.ALL_CORRECT, label: '✅ 全對' },
+        { val: HW_STATUS.MISSING, label: '❌ 欠交' },
+        { val: HW_STATUS.NEED_FIX, label: '✏️ 改正' },
+        { val: HW_STATUS.ABSENT, label: '🏠 缺席' },
+        { val: HW_STATUS.POSTPONED, label: '⏳ 延期' }
+      ];
+
+      list.forEach(student => {
+        const id = typeof student === 'object' ? student.id : student;
+        const name = typeof student === 'object' ? student.name : student;
+        const safeId = escapeHtml(id);
+        const safeName = escapeHtml(name);
+
+        studentStates[id] = '';
+        studentDateIssues[id] = false;
+        const prevRec = pendingRecordsMap[id];
+
+        let prevHtml = '';
+        if (prevRec) {
+          const rowIdx = parseInt(prevRec.rowIndex, 10);
+          prevHtml = `
+            <div class="prev-record-box">
+              <span>📋 上次 (${escapeHtml(prevRec.details)}): <span class="prev-record-text">${escapeHtml(prevRec.status)}</span></span>
+              <div class="fix-btn-group" id="fixGroup_${safeId}">
+                <button type="button" class="fix-btn" data-fix="${HW_STATUS.NEED_FIX}" onclick="setFixStatus('${safeId}', ${rowIdx}, '${HW_STATUS.NEED_FIX}')">重改</button>
+                <button type="button" class="fix-btn" data-fix="欠改正" onclick="setFixStatus('${safeId}', ${rowIdx}, '欠改正')">欠改</button>
+                <button type="button" class="fix-btn" data-fix="已完成改正" onclick="setFixStatus('${safeId}', ${rowIdx}, '已完成改正')">已完成</button>
+              </div>
+            </div>`;
+        }
+
+        const statusBtnsHtml = statuses.map(s =>
+          `<button type="button" class="status-btn" data-status="${s.val}" onclick="setStudentStatus('${safeId}', '${s.val}')">${s.label}</button>`
+        ).join('');
+
+        const row = document.createElement('div');
+        row.className = 'student-row';
+        row.id = `studentRow_${safeId}`;
+        row.setAttribute('data-search', `${id} ${name}`.toLowerCase());
+        row.innerHTML = `
+          <div><strong>(${safeId}) ${safeName}</strong></div>
+          <div class="status-group">
+            ${prevHtml}
+            <div id="statusGroup_${safeId}" style="display:inline-flex; gap:4px; flex-wrap:wrap;">
+              ${statusBtnsHtml}
+            </div>
+            <button type="button" class="date-issue-btn" id="dateBtn_${safeId}" onclick="toggleDateIssue('${safeId}')">📅 欠日期</button>
+          </div>`;
+        container.appendChild(row);
+      });
+
+      filterStudentRows();
+    }
+
+    function filterStudentRows() {
+      const kw = (document.getElementById('studentSearchInput').value || '').trim().toLowerCase();
+      document.querySelectorAll('#studentContainer .student-row').forEach(row => {
+        const hay = row.getAttribute('data-search') || '';
+        row.style.display = (!kw || hay.includes(kw)) ? '' : 'none';
+      });
+    }
+
+    function setStudentStatus(id, status) {
+      studentStates[id] = status;
+      const g = document.getElementById(`statusGroup_${id}`);
+      if (g) {
+        g.querySelectorAll('.status-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-status') === status));
+      }
+      const row = document.getElementById(`studentRow_${id}`);
+      if (row) row.classList.remove('unselected-highlight');
+    }
+
+    function toggleDateIssue(id) {
+      studentDateIssues[id] = !studentDateIssues[id];
+      const b = document.getElementById(`dateBtn_${id}`);
+      if (b) b.classList.toggle('active', studentDateIssues[id]);
+    }
+
+    function setAllStatus(status) {
+      Object.keys(studentStates).forEach(id => setStudentStatus(id, status));
+    }
+
+    function submitHomework() {
+      const apiUrl = localStorage.getItem('homework_system_api_url');
+      if (!apiUrl) { alert('請先設定 API URL！'); return; }
+      if (!selectedType) { alert('請先選擇功課種類！'); return; }
+
+      const issueDate = document.getElementById('issueDate').value;
+      const checkDate = document.getElementById('checkDate').value;
+      if (issueDate && checkDate && checkDate < issueDate) {
+        alert('⚠️ 批改日期不能早於派發日期，請檢查日期設定！');
+        return;
+      }
+
+      document.querySelectorAll('#studentContainer .student-row').forEach(r => r.classList.remove('unselected-highlight'));
+      const unselectedIds = Object.keys(studentStates).filter(id => studentStates[id] === '');
+      if (unselectedIds.length > 0) {
+        unselectedIds.forEach(id => {
+          const r = document.getElementById(`studentRow_${id}`);
+          if (r) r.classList.add('unselected-highlight');
+        });
+        const firstRow = document.getElementById(`studentRow_${unselectedIds[0]}`);
+        if (firstRow) firstRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        alert(`⚠️ 還有 ${unselectedIds.length} 位學生的狀態尚未點選！已為你標示出未選列，請確認後再儲存。`);
+        return;
+      }
+
+      const pagesVal = document.getElementById('pages').value.trim();
+      const questionsVal = document.getElementById('questions').value.trim();
+      localStorage.setItem(`homework_last_detail_${currentSubject}_${currentClass}`, JSON.stringify({
+        pages: pagesVal,
+        questions: questionsVal
+      }));
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ 儲存中 Saving...';
+
+      const correctionsArray = Object.keys(correctionUpdates).map(rIndex => ({
+        rowIndex: parseInt(rIndex, 10),
+        newStatus: correctionUpdates[rIndex]
+      }));
+
+      const payload = {
+        action: 'saveHomework',
+        payload: {
+          academicYear: localStorage.getItem('homework_academic_year') || '2026-2027',
+          teacherCode: localStorage.getItem('homework_teacher_code') || '',
+          subject: currentSubject,
+          classGroup: currentClass,
+          issueDate,
+          checkDate,
+          type: selectedType,
+          pages: pagesVal,
+          questions: questionsVal,
+          students: Object.keys(studentStates).map(id => {
+            const list = (rawSubjectData[currentSubject] || {})[currentClass] || [];
+            const stObj = list.find(s => (typeof s === 'object' ? s.id : s) == id);
+            return {
+              id,
+              name: typeof stObj === 'object' ? stObj.name : stObj,
+              status: studentStates[id],
+              hasDateIssue: studentDateIssues[id]
+            };
+          }),
+          corrections: correctionsArray
+        }
+      };
+
+      fetch(apiUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) })
+        .then(() => {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '儲存新功課至 Google Sheets';
+          alert('📤 已送出儲存請求！系統將重新載入跟進紀錄，請稍後於統計或 Google Sheet 核對資料。');
+          startGrading();
+        })
+        .catch(() => {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '儲存新功課至 Google Sheets';
+          alert('⚠️ 儲存請求發送失敗，請檢查網路或 Web App 網址。');
+        });
+    }
+  </script>
+</body>
+</html>
